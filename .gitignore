@@ -1,0 +1,54 @@
+venv/
+.env/
+
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+.ipynb_checkpoints/
+.DS_Store
+
+# Raw data
+data/raw/
+
+# Processed data
+data/processed/documents/
+data/processed/chunks/
+data/processed/metadata/
+
+# Vector database
+vector_store/
+
+# HuggingFace cache
+.cache/
+huggingface/
+
+# Streamlit
+.streamlit/
+
+# Logs
+*.log
+
+# Temporary
+tmp/
+temp/
+
+# OS files
+Thumbs.db
+
+# VSCode
+.vscode/
+
+# PyCharm
+.idea/
+
+# Model checkpoints
+checkpoints/
+
+# Large model files
+*.bin
+*.safetensors
+
+# SQLite
+*.db
