@@ -23,7 +23,11 @@ def main():
         "Hệ thống hỏi đáp du lịch Việt Nam sử dụng RAG."
     )
 
-    qa = load_qa_system()
+    try:
+        qa = load_qa_system()
+    except Exception as exc:
+        st.error(str(exc))
+        st.stop()
 
     question = st.text_input(
         "Nhập câu hỏi:",
@@ -41,6 +45,13 @@ def main():
         st.subheader("Câu trả lời")
         st.write(result["answer"])
 
+        st.caption(
+            "Retrieval mode: "
+            f"{result.get('retrieval_mode', 'unknown')} | "
+            "Generation mode: "
+            f"{result.get('generation_mode', 'unknown')}"
+        )
+
         st.subheader("Tài liệu nguồn")
 
         for idx, item in enumerate(
@@ -48,12 +59,28 @@ def main():
             start=1,
         ):
             chunk = item["chunk"]
+            snippet = item.get(
+                "snippet",
+                chunk["content"][:400],
+            )
 
             with st.expander(
                 f"{idx}. {chunk['title']} - {chunk['province']}"
             ):
                 st.write(f"**Category:** {chunk['category']}")
                 st.write(f"**URL:** {chunk['url']}")
+                st.write(
+                    f"**Fusion score:** {item.get('score', 0):.4f}"
+                )
+                st.write(
+                    f"**Match score:** {item.get('match_score', 0):.4f}"
+                )
+                st.write(
+                    f"**Sources:** {', '.join(item.get('sources', [])) or 'n/a'}"
+                )
+                st.write("**Relevant snippet:**")
+                st.write(snippet)
+                st.write("**Chunk content:**")
                 st.write(chunk["content"][:1000])
 
 

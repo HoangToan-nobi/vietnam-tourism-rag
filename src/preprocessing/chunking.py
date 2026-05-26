@@ -15,6 +15,7 @@ from config import (
 )
 
 from src.utils.text import split_chunks
+from src.utils.io import reset_dir
 
 
 CATEGORY_FOLDER_MAP = {
@@ -76,9 +77,6 @@ def save_chunk(chunk):
         f"{chunk['chunk_id']}.json"
     )
 
-    if file_path.exists():
-        return False
-
     with open(
         file_path,
         "w",
@@ -135,6 +133,8 @@ def build_chunks(documents):
 
 
 def main():
+    reset_dir(PROCESSED_CHUNKS_DIR)
+
     documents = load_documents()
 
     total_chunks = build_chunks(

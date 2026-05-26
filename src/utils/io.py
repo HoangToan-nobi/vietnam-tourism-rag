@@ -1,9 +1,19 @@
 import json
+import shutil
 from pathlib import Path
 
 
 def ensure_dir(path):
     Path(path).mkdir(parents=True, exist_ok=True)
+
+
+def reset_dir(path):
+    path = Path(path)
+
+    if path.exists():
+        shutil.rmtree(path)
+
+    path.mkdir(parents=True, exist_ok=True)
 
 
 def read_jsonl(file_path):

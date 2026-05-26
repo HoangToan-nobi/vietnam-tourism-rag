@@ -47,6 +47,8 @@ CHUNKS_PKL_PATH = VECTOR_STORE_DIR / "chunks.pkl"
 # =========================
 
 EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+RETRIEVAL_EMBEDDING_DEVICE = "cpu"
+EMBEDDING_LOCAL_FILES_ONLY = True
 
 #GENERATION_MODEL_NAME = "google/flan-t5-base"
 #GENERATION_MODEL_NAME = "meta-llama/Llama-3.2-1B-Instruct"
@@ -56,14 +58,19 @@ GENERATION_MODEL_NAME = "Qwen/Qwen2.5-3B-Instruct"
 # CHUNKING
 # =========================
 
-CHUNK_SIZE = 500
-CHUNK_OVERLAP = 100
+CHUNK_SIZE = 900
+CHUNK_OVERLAP = 180
 
 # =========================
 # RETRIEVAL
 # =========================
 
 TOP_K = 5
+SEARCH_CANDIDATES = 12
+RRF_K = 60
+CONTEXT_TOP_K = 4
+CONTEXT_MAX_CHARS = 700
+RETRIEVAL_SNIPPET_MAX_CHARS = 320
 
 # =========================
 # CRAWLER
@@ -81,6 +88,16 @@ HEADERS = {
 TIMEOUT = 30
 
 SLEEP_TIME = 1
+
+# =========================
+# GENERATION
+# =========================
+
+GENERATION_MAX_INPUT_TOKENS = 1536
+GENERATION_MAX_NEW_TOKENS = 96
+ENABLE_EXTRACTIVE_FALLBACK = True
+ENABLE_LLM_GENERATION = False
+GENERATION_DEVICE = "cpu"
 
 # =========================
 # FILE MAP

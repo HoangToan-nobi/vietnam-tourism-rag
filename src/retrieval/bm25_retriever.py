@@ -11,6 +11,10 @@ sys.path.append(str(ROOT_DIR))
 from config import (
     PROCESSED_CHUNKS_DIR,
 )
+from src.utils.text import (
+    build_search_text,
+    tokenize_for_search,
+)
 
 
 class BM25Retriever:
@@ -45,7 +49,14 @@ class BM25Retriever:
 
     def build_index(self):
         self.tokenized_corpus = [
-            chunk["content"].lower().split()
+            tokenize_for_search(
+                build_search_text(
+                    title=chunk.get("title", ""),
+                    province=chunk.get("province", ""),
+                    category=chunk.get("category", ""),
+                    content=chunk.get("content", ""),
+                )
+            )
             for chunk in self.chunks
         ]
 
@@ -58,9 +69,12 @@ class BM25Retriever:
         query,
         top_k=5,
     ):
-        tokenized_query = (
-            query.lower().split()
+        tokenized_query = tokenize_for_search(
+            query
         )
+
+        if not tokenized_query or self.bm25 is None:
+            return []
 
         scores = self.bm25.get_scores(
             tokenized_query

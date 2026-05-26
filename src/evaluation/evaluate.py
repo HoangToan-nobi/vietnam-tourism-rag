@@ -13,24 +13,53 @@ from src.evaluation.metrics import (
 )
 
 
-def load_lines(file_path):
+def load_lines(file_path, keep_empty=True):
     with open(
         file_path,
         "r",
         encoding="utf-8",
     ) as f:
-        lines = [
-            line.strip()
-            for line in f.readlines()
-        ]
+        if keep_empty:
+            lines = [
+                line.rstrip("\n")
+                for line in f.readlines()
+            ]
+        else:
+            lines = [
+                line.strip()
+                for line in f.readlines()
+                if line.strip()
+            ]
 
     return lines
+
+
+def validate_parallel_lines(
+    predictions,
+    references,
+):
+    if len(predictions) != len(references):
+        raise ValueError(
+            "Prediction/reference line count mismatch: "
+            f"{len(predictions)} predictions vs "
+            f"{len(references)} references."
+        )
+
+    if not predictions:
+        raise ValueError(
+            "No predictions found. Generate system output first."
+        )
 
 
 def evaluate(
     predictions,
     references,
 ):
+    validate_parallel_lines(
+        predictions,
+        references,
+    )
+
     total = len(predictions)
 
     em_scores = []
@@ -46,7 +75,13 @@ def evaluate(
         references_list = [
             r.strip()
             for r in ref.split(";")
+            if r.strip()
         ]
+
+        if not references_list:
+            raise ValueError(
+                "Empty reference answer encountered."
+            )
 
         em = max(
             exact_match_score(pred, r)

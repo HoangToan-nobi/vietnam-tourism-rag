@@ -33,6 +33,8 @@ huggingface/
 # Temporary
 tmp/
 temp/
+*.swp
+*.swo
 
 # OS files
 Thumbs.db

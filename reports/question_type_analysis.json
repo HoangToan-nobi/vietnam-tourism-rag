@@ -1,0 +1,92 @@
+{
+  "accommodation_list": {
+    "count": 9,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "alias_or_nickname": {
+    "count": 3,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "attraction_list": {
+    "count": 13,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "city_lookup": {
+    "count": 10,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "cuisine_list": {
+    "count": 11,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "date_lookup": {
+    "count": 3,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "festival_list": {
+    "count": 9,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "historical_site_list": {
+    "count": 8,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "ingredient_lookup": {
+    "count": 2,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "location_lookup": {
+    "count": 1,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "numeric_lookup": {
+    "count": 2,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "other": {
+    "count": 1,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "province_lookup": {
+    "count": 16,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "river_lookup": {
+    "count": 2,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  },
+  "travel_guide_list": {
+    "count": 10,
+    "exact_match": 1.0,
+    "f1": 1.0,
+    "recall": 1.0
+  }
+}

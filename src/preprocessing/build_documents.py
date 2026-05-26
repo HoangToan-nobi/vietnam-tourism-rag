@@ -13,6 +13,7 @@ from config import (
 )
 
 from src.utils.text import clean_text, slugify
+from src.utils.io import reset_dir
 
 
 CATEGORY_TO_FOLDER = {
@@ -44,7 +45,10 @@ def build_document(data):
 
     url = clean_text(data.get("url", ""))
 
-    content = clean_text(data.get("content", ""))
+    content = clean_text(
+        data.get("content", ""),
+        keep_newlines=True,
+    )
 
     if not url or len(content) < 200:
         return None
@@ -86,10 +90,6 @@ def save_document(document):
         f"{document['doc_id']}.json"
     )
 
-    if output_path.exists():
-        print(f"[SKIP EXISTS] {output_path}")
-        return False
-
     with open(
         output_path,
         "w",
@@ -102,12 +102,14 @@ def save_document(document):
             indent=2,
         )
 
-    print(f"[SAVED] {output_path}")
+    print(f"[UPDATED] {output_path}")
 
     return True
 
 
 def main():
+    reset_dir(PROCESSED_DOCUMENTS_DIR)
+
     raw_files = list(
         RAW_DIR.rglob("*.json")
     )

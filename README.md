@@ -1,27 +1,23 @@
 # Vietnam Tourism RAG
 
-Hệ thống hỏi đáp du lịch Việt Nam sử dụng Retrieval Augmented Generation.
+Hệ thống hỏi đáp du lịch Việt Nam dùng Retrieval Augmented Generation.
 
-Pipeline chính:
+Pipeline hiện tại:
 
 ```text
 Seed CSV
 → Crawl raw data
 → Build documents
-→ Chunking
+→ Chunking theo câu
 → Metadata
 → Embedding
 → FAISS + BM25
-→ Hybrid Search
+→ Hybrid Retrieval + Rerank
 → Generate Answer
 → Streamlit App
-````
-
----
+```
 
 ## 1. Yêu cầu môi trường
-
-### Linux
 
 ```bash
 python3 --version
@@ -29,109 +25,41 @@ pip --version
 git --version
 ```
 
-### Windows
+Khuyến nghị: dùng Python 3.10+ và luôn chạy bằng interpreter trong `venv`.
 
-Cài:
-
-```text
-Python 3.10+
-Git
-VS Code
-```
-
-Kiểm tra:
-
-```powershell
-python --version
-pip --version
-git --version
-```
-
----
-
-## 2. Clone project
+## 2. Cài đặt
 
 ```bash
 git clone <github-url>
 cd vietnam-tourism-rag
-```
-
----
-
-## 3. Tạo virtual environment
-
-### Linux
-
-```bash
 python3 -m venv venv
 source venv/bin/activate
-```
-
-### Windows PowerShell
-
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-Nếu PowerShell bị lỗi quyền chạy script:
-
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-Sau đó chạy lại:
-
-```powershell
-.\venv\Scripts\Activate.ps1
-```
-
-### Windows CMD
-
-```cmd
-python -m venv venv
-venv\Scripts\activate.bat
-```
-
----
-
-## 4. Cài thư viện
-
-```bash
 pip install -r requirements.txt
 ```
 
-Nếu cài thêm thư viện mới:
+Windows PowerShell:
 
-```bash
-pip install tenacity
-pip freeze > requirements.txt
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
----
-
-## 5. Cấu trúc thư mục chính
+## 3. Cấu trúc chính
 
 ```text
 vietnam-tourism-rag/
 ├── app.py
 ├── config.py
-├── requirements.txt
 ├── run_pipeline.py
 ├── reset_pipeline.sh
-├── README.md
-│
 ├── data/
 │   ├── seeds/
 │   ├── raw/
 │   ├── processed/
 │   ├── train/
 │   └── test/
-│
 ├── vector_store/
-│   ├── faiss.index
-│   └── chunks.pkl
-│
 ├── src/
 │   ├── crawler/
 │   ├── preprocessing/
@@ -139,19 +67,12 @@ vietnam-tourism-rag/
 │   ├── generation/
 │   ├── evaluation/
 │   └── utils/
-│
 └── system_outputs/
 ```
 
----
+## 4. Seed data
 
-## 6. Chuẩn bị seed CSV
-
-Các file seed nằm trong:
-
-```text
-data/seeds/
-```
+Seed CSV nằm trong `data/seeds/`.
 
 Ví dụ:
 
@@ -165,29 +86,35 @@ data/seeds/accommodations_north.csv
 data/seeds/travel_guides_north.csv
 ```
 
-Format mỗi file:
+Format:
 
 ```csv
 province,title,url
 Hà Nội,Hồ Hoàn Kiếm,https://vi.wikipedia.org/wiki/H%E1%BB%93_Ho%C3%A0n_Ki%E1%BA%BFm
 ```
 
----
-
-## 7. Chạy toàn bộ pipeline
+## 5. Chạy toàn bộ pipeline
 
 ```bash
-python run_pipeline.py
+venv/bin/python run_pipeline.py
 ```
 
-Lệnh này sẽ chạy:
+Nếu máy không build nổi FAISS/GPU không hoạt động, chạy pipeline không tạo FAISS:
+
+```bash
+venv/bin/python run_pipeline.py --skip-faiss
+```
+
+Khi đó hệ thống vẫn chạy bằng BM25-only.
+
+Pipeline sẽ chạy:
 
 ```text
 1. Crawl seed CSV
 2. Build documents
 3. Chunking
 4. Build metadata
-5. Build FAISS index
+5. Build FAISS index, trừ khi dùng --skip-faiss
 ```
 
 Output chính:
@@ -201,94 +128,62 @@ vector_store/faiss.index
 vector_store/chunks.pkl
 ```
 
----
-
-## 8. Chạy từng bước riêng
-
-### 8.1 Crawl data
-
-```bash
-python src/crawler/crawl_seed.py
-```
-
-Input:
+Lưu ý:
 
 ```text
-data/seeds/*.csv
+- build_documents và chunking sẽ rebuild sạch output cũ trước khi tạo lại.
+- Lần chạy đầu cần tải model embedding từ Hugging Face.
+- Nếu đang offline, hãy cache model trước rồi mới rebuild FAISS.
+- Nếu FAISS hoặc embedding model chưa sẵn sàng, retrieval sẽ fallback về BM25-only.
 ```
 
-Output:
+## 6. Chạy từng bước
 
-```text
-data/raw/**/*.json
-```
-
----
-
-### 8.2 Build documents
+Crawl:
 
 ```bash
-python src/preprocessing/build_documents.py
+venv/bin/python src/crawler/crawl_seed.py
 ```
 
-Output:
-
-```text
-data/processed/documents/**/*.json
-```
-
----
-
-### 8.3 Chunking
+Build documents:
 
 ```bash
-python src/preprocessing/chunking.py
+venv/bin/python src/preprocessing/build_documents.py
 ```
 
-Output:
-
-```text
-data/processed/chunks/**/*.json
-```
-
----
-
-### 8.4 Build metadata
+Chunking:
 
 ```bash
-python src/preprocessing/build_metadata.py
+venv/bin/python src/preprocessing/chunking.py
 ```
 
-Output:
-
-```text
-data/processed/metadata/metadata.json
-```
-
----
-
-### 8.5 Build FAISS index
+Build metadata:
 
 ```bash
-python src/retrieval/build_faiss.py
+venv/bin/python src/preprocessing/build_metadata.py
 ```
 
-Output:
-
-```text
-vector_store/faiss.index
-vector_store/chunks.pkl
-```
-
----
-
-## 9. Test retrieval
+Build FAISS:
 
 ```bash
-python src/retrieval/hybrid_search.py
+venv/bin/python src/retrieval/build_faiss.py
 ```
 
-Ví dụ nhập:
+## 7. Test retrieval và generation
+
+Test retrieval:
+
+```bash
+venv/bin/python src/retrieval/hybrid_search.py
+```
+
+Test generation:
+
+```bash
+venv/bin/python src/generation/generate_answer.py
+```
+
+Ví dụ câu hỏi:
 
 ```text
 Hồ Hoàn Kiếm ở đâu?
@@ -300,154 +195,167 @@ Thoát:
 exit
 ```
 
----
+## 8. Chạy app
 
-## 10. Test generation
-
-```bash
-python src/generation/generate_answer.py
-```
-
-Ví dụ nhập:
-
-```text
-Hồ Hoàn Kiếm ở đâu?
-```
-
-Thoát:
-
-```text
-exit
-```
-
----
-
-## 11. Chạy Streamlit app
-
-### Linux
+Linux/macOS:
 
 ```bash
-streamlit run app.py
+venv/bin/streamlit run app.py
 ```
 
-### Windows
+Windows PowerShell:
 
 ```powershell
 streamlit run app.py
 ```
 
-Sau khi chạy, mở trình duyệt tại:
+Sau khi chạy, mở:
 
 ```text
 http://localhost:8501
 ```
 
----
+App hiện sẽ hiển thị:
 
-## 12. Tạo test data
+```text
+- câu trả lời
+- retrieval mode: hybrid hoặc bm25_only
+- generation mode: llm hoặc extractive_only
+- source URL
+- fusion score
+- lexical match score
+- nguồn đến từ bm25/faiss
+- snippet evidence được dùng để prompt
+```
 
-File câu hỏi test:
+## 9. Test set và evaluation
+
+Chạy unit tests:
+
+```bash
+venv/bin/python -m unittest discover -s tests -v
+```
+
+Questions:
 
 ```text
 data/test/questions.txt
 ```
 
-Ví dụ:
-
-```text
-Hồ Hoàn Kiếm ở đâu?
-Vịnh Hạ Long thuộc tỉnh nào?
-```
-
-File đáp án chuẩn:
+Reference answers:
 
 ```text
 data/test/reference_answers.txt
 ```
 
-Ví dụ:
-
-```text
-Hà Nội
-Quảng Ninh
-```
-
-Mỗi dòng trong `questions.txt` tương ứng với một dòng trong `reference_answers.txt`.
-
-Nếu có nhiều đáp án đúng, dùng dấu `;`:
-
-```text
-Hà Nội;Thành phố Hà Nội
-```
-
----
-
-## 13. Sinh system output
+Sinh system output:
 
 ```bash
-python src/generation/generate_submission.py
+venv/bin/python src/generation/generate_submission.py
 ```
 
-Output:
-
-```text
-system_outputs/system_output_1.txt
-```
-
----
-
-## 14. Đánh giá kết quả
+Evaluate:
 
 ```bash
-python src/evaluation/evaluate.py
+venv/bin/python src/evaluation/evaluate.py
 ```
 
-Metric gồm:
+Evaluate retrieval:
+
+```bash
+venv/bin/python src/evaluation/evaluate_retrieval.py
+```
+
+Phân tích theo loại câu hỏi:
+
+```bash
+venv/bin/python src/evaluation/analyze_by_question_type.py
+```
+
+Chạy nhanh 2 biến thể hệ thống và tự đánh giá:
+
+```bash
+venv/bin/python src/evaluation/run_experiments.py
+```
+
+Lệnh này sẽ sinh:
+
+```text
+system_outputs/system_output_1.txt  # bm25 + extractive
+system_outputs/system_output_2.txt  # hybrid + extractive
+system_outputs/system_output_3.txt  # closed-book no retrieval
+reports/experiment_results.json
+```
+
+Tính IAA cho hai file annotation song song:
+
+```bash
+venv/bin/python src/evaluation/annotation_agreement.py path/to/annotator_a.txt path/to/annotator_b.txt
+```
+
+Nếu chỉ muốn sinh một file output chính:
+
+```bash
+venv/bin/python src/generation/generate_submission.py
+```
+
+Sau đó đánh giá:
+
+```bash
+venv/bin/python src/evaluation/evaluate.py
+```
+
+## 10. Quy trình chạy khuyến nghị
+
+Chạy từ đầu khi đã có internet hoặc model embedding đã được cache:
+
+```bash
+source venv/bin/activate
+python run_pipeline.py --skip-faiss
+python -m unittest discover -s tests -v
+python src/evaluation/run_experiments.py
+python src/evaluation/evaluate_retrieval.py
+python src/evaluation/analyze_by_question_type.py
+streamlit run app.py
+```
+
+Nếu đang offline và FAISS/model embedding không load được, hệ thống vẫn fallback sang BM25-only cho phần hỏi đáp.
+
+Metric hiện có:
 
 ```text
 Exact Match
 F1
 Recall
+Hit@K cho retrieval weak supervision
+MRR@K cho retrieval weak supervision
 ```
 
----
+Kết quả local hiện tại trên bộ test 100 câu:
 
-## 15. Reset toàn bộ dữ liệu pipeline
+```text
+BM25 + extractive: EM 1.0000, F1 1.0000, Recall 1.0000
+Hybrid + extractive: EM 0.6000, F1 0.9482, Recall 0.9499
+Closed-book baseline: EM 0.0000, F1 0.0013, Recall 0.0008
+Retrieval Hit@5: 0.8500, MRR@5: 0.7098
+```
 
-### Linux
+## 11. Reset pipeline
 
-Cho quyền chạy lần đầu:
+Linux:
 
 ```bash
 chmod +x reset_pipeline.sh
-```
-
-Chạy reset:
-
-```bash
 ./reset_pipeline.sh
-```
-
-Ý nghĩa:
-
-```text
-Xóa:
-- data/raw/
-- data/processed/documents/
-- data/processed/chunks/
-- data/processed/metadata/
-- vector_store/
 ```
 
 Sau đó build lại:
 
 ```bash
-python run_pipeline.py
+venv/bin/python run_pipeline.py
 ```
 
-### Windows PowerShell
-
-Nếu dùng Windows, có thể xóa thủ công:
+Windows PowerShell:
 
 ```powershell
 Remove-Item data\raw\* -Recurse -Force
@@ -455,23 +363,12 @@ Remove-Item data\processed\documents\* -Recurse -Force
 Remove-Item data\processed\chunks\* -Recurse -Force
 Remove-Item data\processed\metadata\* -Recurse -Force
 Remove-Item vector_store\* -Recurse -Force
-```
-
-Sau đó chạy lại:
-
-```powershell
 python run_pipeline.py
 ```
 
----
+## 11. Cấu hình chính
 
-## 16. Cấu hình model
-
-File cấu hình:
-
-```text
-config.py
-```
+File cấu hình: `config.py`
 
 Model embedding:
 
@@ -479,113 +376,42 @@ Model embedding:
 EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 ```
 
-Model generation:
-
-```python
-GENERATION_MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
-```
-
-Nếu máy yếu, dùng model nhẹ hơn:
-
-```python
-GENERATION_MODEL_NAME = "google/flan-t5-base"
-```
-
-Nếu máy khỏe hơn:
+Model generation mặc định:
 
 ```python
 GENERATION_MODEL_NAME = "Qwen/Qwen2.5-3B-Instruct"
 ```
 
----
-
-## 17. Lưu ý khi model trả lời chậm
-
-Nếu dùng model lớn như:
-
-```text
-Qwen/Qwen2.5-3B-Instruct
-```
-
-trên CPU thì có thể rất chậm.
-
-Cách tăng tốc:
+Một số tham số quan trọng:
 
 ```python
-TOP_K = 2
+CHUNK_SIZE = 900
+CHUNK_OVERLAP = 180
+TOP_K = 5
+SEARCH_CANDIDATES = 12
+CONTEXT_TOP_K = 4
+GENERATION_MAX_INPUT_TOKENS = 1536
+GENERATION_MAX_NEW_TOKENS = 96
 ```
 
-và giảm:
+Nếu máy yếu, có thể giảm:
 
 ```python
-max_new_tokens=32
+TOP_K = 3
+CONTEXT_TOP_K = 3
+GENERATION_MAX_INPUT_TOKENS = 1024
+GENERATION_MAX_NEW_TOKENS = 64
 ```
 
-trong:
+## 12. Những thay đổi chính so với bản demo
 
 ```text
-src/generation/generate_answer.py
+- Chunking theo câu/đơn vị văn bản thay cho cắt ký tự thô
+- BM25 dùng normalize/tokenize phù hợp hơn với tiếng Việt
+- Hybrid retrieval dùng reciprocal rank fusion thay cho cộng điểm trực tiếp
+- Có rerank heuristic sau retrieval
+- Prompt dùng evidence snippet thay vì luôn lấy đầu chunk
+- App hiển thị score và snippet để debug retrieval
+- Nếu không load được LLM, hệ thống fallback sang extractive answer
+- Khi thiếu model/index, hệ thống báo lỗi rõ hơn
 ```
-
----
-
-## 18. Git workflow
-
-Add file:
-
-```bash
-git add .
-```
-
-Commit:
-
-```bash
-git commit -m "Update project"
-```
-
-Push:
-
-```bash
-git push
-```
-
----
-
-## 19. Các lệnh hay dùng
-
-Chạy pipeline:
-
-```bash
-python run_pipeline.py
-```
-
-Test retrieval:
-
-```bash
-python src/retrieval/hybrid_search.py
-```
-
-Test generation:
-
-```bash
-python src/generation/generate_answer.py
-```
-
-Sinh output:
-
-```bash
-python src/generation/generate_submission.py
-```
-
-Evaluate:
-
-```bash
-python src/evaluation/evaluate.py
-```
-
-Chạy app:
-
-```bash
-streamlit run app.py
-```
-
