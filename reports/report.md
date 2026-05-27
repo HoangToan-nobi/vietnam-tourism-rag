@@ -1,14 +1,21 @@
 # Báo cáo Assignment 2: Hệ thống hỏi đáp RAG end-to-end cho du lịch Việt Nam
 
+**Thành viên nhóm**
+
+| Họ tên | Mã sinh viên |
+| --- | --- |
+| Hoàng Sỹ Toàn | 23020426 |
+| Nguyễn Khánh Tùng | 23020434 |
+
 ## Tóm tắt
 
-Báo cáo này trình bày một hệ thống hỏi đáp factual question answering theo hướng retrieval-augmented generation (RAG) cho miền du lịch Việt Nam. Hệ thống xây dựng kho tri thức từ các trang du lịch công khai, chuyển tài liệu thô thành văn bản đã làm sạch và chia nhỏ, truy xuất bằng BM25 và tùy chọn FAISS semantic retrieval, sau đó sinh câu trả lời ngắn bằng bộ đọc extractive. Nhóm tạo 30 cặp câu hỏi-trả lời cho tập train, 100 cặp cho tập test và 10 câu được gán nhãn bởi hai annotator để tính inter-annotator agreement. Hệ thống tốt nhất là BM25 + extractive answering, đạt Exact Match 1.0000, F1 1.0000 và Recall 1.0000 trên tập test local. Biến thể Hybrid BM25 + FAISS có Exact Match thấp hơn nhưng F1/Recall cao, còn baseline closed-book gần như không trả lời được. Kết quả cho thấy truy xuất tài liệu là thành phần quan trọng đối với QA factual theo miền dữ liệu riêng.
+Báo cáo này trình bày một hệ thống hỏi đáp factual question answering theo hướng retrieval-augmented generation (RAG) cho miền du lịch Việt Nam. Hệ thống xây dựng kho tri thức từ các trang du lịch công khai, chuyển tài liệu thô thành văn bản đã làm sạch và chia nhỏ, truy xuất bằng BM25 và tùy chọn FAISS semantic retrieval, sau đó sinh câu trả lời ngắn bằng bộ đọc extractive. Nhóm tạo 30 cặp câu hỏi-trả lời cho tập train, 105 cặp cho tập test và 10 câu được gán nhãn bởi hai annotator để tính inter-annotator agreement. Trên tập test local do nhóm xây dựng, hệ thống BM25 + extractive đạt Exact Match 0.9524, F1 0.9643 và Recall 0.9767. Biến thể Hybrid BM25 + FAISS có Exact Match thấp hơn nhưng vẫn giữ được mức token overlap cao, còn baseline closed-book gần như không trả lời được. Kết quả cho thấy truy xuất tài liệu là thành phần quan trọng đối với QA factual theo miền dữ liệu riêng.
 
 ## 1. Bài toán, miền dữ liệu và mức độ đáp ứng yêu cầu
 
 Đề bài yêu cầu xây dựng một hệ thống RAG cho factual QA. Với một câu hỏi đầu vào, hệ thống cần truy xuất các tài liệu liên quan và dùng các tài liệu đó để sinh câu trả lời. Ngoài hệ thống chạy được, đề còn yêu cầu dữ liệu tự tạo, file train/test đúng định dạng, đánh giá chất lượng gán nhãn bằng IAA, ít nhất hai biến thể mô hình hoặc baseline, file output hệ thống, repository GitHub, file đóng góp thành viên và báo cáo mô tả đầy đủ quá trình phát triển.
 
-Miền dữ liệu được chọn là du lịch Việt Nam, tập trung vào các tỉnh/thành miền Bắc như Hà Nội, Quảng Ninh, Ninh Bình, Hà Giang, Cao Bằng, Lào Cai và Hải Phòng. Hệ thống trả lời các câu hỏi factual về tỉnh/thành, điểm du lịch, năm công nhận, độ cao, sông, món ăn, nguyên liệu, lễ hội, di tích lịch sử, khách sạn và lịch trình. Đây là miền phù hợp với RAG vì nhiều câu hỏi cần thông tin từ kho tri thức cụ thể, đồng thời đáp án thường đủ ngắn để đánh giá bằng EM, F1 và Recall.
+Trong bài làm này, nhóm xây dựng hệ thống trên miền dữ liệu du lịch Việt Nam, tập trung vào các tỉnh/thành miền Bắc như Hà Nội, Quảng Ninh, Ninh Bình, Hà Giang, Cao Bằng, Lào Cai và Hải Phòng. Hệ thống trả lời các câu hỏi factual về tỉnh/thành, điểm du lịch, năm công nhận, độ cao, sông, món ăn, nguyên liệu, lễ hội, di tích lịch sử, khách sạn và lịch trình. Đây là miền phù hợp để minh họa RAG vì nhiều câu hỏi cần thông tin từ kho tri thức cụ thể, đồng thời đáp án thường đủ ngắn để đánh giá bằng EM, F1 và Recall.
 
 Mức độ đáp ứng yêu cầu chính:
 
@@ -17,7 +24,7 @@ Mức độ đáp ứng yêu cầu chính:
 | Chuẩn bị raw data | Dữ liệu công khai được định nghĩa qua seed CSV trong `data/seeds/` và crawl vào `data/raw/` |
 | Tiền xử lý dữ liệu | Làm sạch, chuẩn hóa metadata, chia chunk |
 | Dữ liệu train | `data/train/questions.txt`, `data/train/reference_answers.txt` với 30 QA pairs |
-| Dữ liệu test | `data/test/questions.txt`, `data/test/reference_answers.txt` với 100 QA pairs |
+| Dữ liệu test | `data/test/questions.txt`, `data/test/reference_answers.txt` với 105 QA pairs |
 | Đánh giá chất lượng annotation | 10 câu double annotation trong `data/annotation/`, tính IAA |
 | Hệ thống RAG | BM25 retrieval, tùy chọn FAISS semantic retrieval, extractive answer reader |
 | Ít nhất hai biến thể/baseline | BM25 + extractive, Hybrid + extractive, Closed-book baseline |
@@ -40,7 +47,7 @@ Kho tri thức được tạo từ các nguồn web công khai liên quan đến
 - `data/seeds/accommodations_north.csv`
 - `data/seeds/travel_guides_north.csv`
 
-Mỗi dòng seed lưu các thông tin như tên thực thể, tỉnh/thành, category và URL nguồn. Tài liệu được chọn để bao phủ cả câu hỏi factual ngắn và câu hỏi du lịch dạng liệt kê. Ví dụ, nhóm attraction gồm Hồ Hoàn Kiếm, Vịnh Hạ Long, Fansipan, Thác Bản Giốc, Tràng An, Cát Bà, Mã Pì Lèng và Chợ Bắc Hà. Nhóm cuisine gồm món ăn và nguyên liệu. Nhóm travel guide giúp trả lời các câu như "Gợi ý lịch trình du lịch ở Quảng Ninh".
+Mỗi dòng seed lưu các thông tin như tên thực thể, tỉnh/thành, category và URL nguồn; vì vậy các URL nguồn cụ thể có thể được kiểm tra trực tiếp trong `data/seeds/`. Tài liệu được chọn để bao phủ cả câu hỏi factual ngắn và câu hỏi du lịch dạng liệt kê. Ví dụ, nhóm attraction gồm Hồ Hoàn Kiếm, Vịnh Hạ Long, Fansipan, Thác Bản Giốc, Tràng An, Cát Bà, Mã Pì Lèng và Chợ Bắc Hà. Nhóm cuisine gồm món ăn và nguyên liệu. Nhóm travel guide giúp trả lời các câu như "Gợi ý lịch trình du lịch ở Quảng Ninh".
 
 Tiêu chí chọn tài liệu:
 
@@ -75,22 +82,22 @@ Quy mô dữ liệu local:
 | Processed documents | 316 |
 | Chunks | 6203 |
 | Training QA pairs | 30 |
-| Testing QA pairs | 100 |
+| Testing QA pairs | 105 |
 | Double-annotated QA pairs | 10 |
 
 ### 2.3 Gán nhãn câu hỏi-trả lời
 
 Dữ liệu QA được gán nhãn thủ công từ kho tài liệu đã biên soạn. Mỗi câu hỏi nằm trên một dòng trong `questions.txt`, và đáp án tham chiếu tương ứng nằm cùng số dòng trong `reference_answers.txt`. Nếu có nhiều đáp án hợp lệ, các đáp án được phân tách bằng dấu chấm phẩy theo yêu cầu của đề.
 
-Tập train gồm 30 câu, dùng để phát triển hệ thống và kiểm tra kiểu trả lời. Tập test gồm 100 câu, được thiết kế để đa dạng hơn tập ban đầu và không chỉ gồm câu hỏi "thuộc tỉnh nào". Phân phối tập test:
+Tập train gồm 30 câu, dùng để phát triển hệ thống, kiểm tra kiểu trả lời và làm ví dụ phát triển cho các rule extractive. Bài làm không fine-tune một mô hình neural QA riêng vì kích thước dữ liệu train nhỏ; thay vào đó tập train được dùng để thiết kế answer format và kiểm thử pipeline. Tập test gồm 105 câu, được thiết kế để đa dạng hơn tập ban đầu và không chỉ gồm câu hỏi "thuộc tỉnh nào". Phân phối tập test:
 
 | Loại câu hỏi | Số câu |
 | --- | ---: |
 | Province lookup | 16 |
 | City lookup | 10 |
 | Attraction list | 13 |
-| Cuisine list | 11 |
-| Travel guide list | 10 |
+| Cuisine list | 14 |
+| Travel guide list | 11 |
 | Accommodation list | 9 |
 | Festival list | 9 |
 | Historical site list | 8 |
@@ -100,9 +107,9 @@ Tập train gồm 30 câu, dùng để phát triển hệ thống và kiểm tra
 | River lookup | 2 |
 | Ingredient lookup | 2 |
 | Location lookup | 1 |
-| Other | 1 |
+| Other/mixed intent | 2 |
 
-Việc chọn 100 câu test giúp kết quả ổn định hơn so với tập rất nhỏ, nhưng vẫn đủ khả thi để kiểm tra thủ công. Các câu hỏi dạng danh sách như đặc sản, địa điểm, lễ hội, khách sạn và lịch trình được thêm vào để gần với tình huống hỏi đáp du lịch thực tế hơn.
+Việc chọn 105 câu test giúp kết quả ổn định hơn so với tập rất nhỏ, nhưng vẫn đủ khả thi để kiểm tra thủ công. Các câu hỏi dạng danh sách như đặc sản, địa điểm, lễ hội, khách sạn và lịch trình được thêm vào để gần với tình huống hỏi đáp du lịch thực tế hơn. Tập test cũng có một số câu tổng hợp/mixed intent, ví dụ yêu cầu kết hợp điểm tham quan với món ăn hoặc so sánh hai địa danh, để phản ánh hạn chế của hệ thống rule-based thay vì chỉ đo các câu lookup đơn giản.
 
 ### 2.4 Annotation interface và kiểm soát chất lượng
 
@@ -136,6 +143,8 @@ Pipeline hệ thống gồm:
 5. Sinh câu trả lời ngắn.
 6. Ghi một đáp án trên mỗi dòng vào file output.
 
+Trong kiến trúc này, phần "document reader" được triển khai bằng extractive reader thay vì một LLM sinh văn bản dài. Đây vẫn là một thành phần đọc tài liệu: nó nhận evidence đã truy xuất và trích xuất/chuẩn hóa đáp án ngắn từ metadata hoặc nội dung chunk. Code cũng có đường dùng Hugging Face generation model, nhưng kết quả nộp ưu tiên extractive reader vì ổn định hơn trên máy local và phù hợp với metric EM/F1.
+
 Các file triển khai chính:
 
 | Thành phần | File |
@@ -160,6 +169,8 @@ Bộ answer reader dùng các chiến lược:
 - Fallback trích xuất từ snippet khi không có rule trực tiếp.
 
 Biến thể này ổn định và nhanh trên máy local vì không cần GPU hoặc embedding dense khi inference. Đây là lý do `system_output_1.txt` được chọn làm output chính.
+
+Điểm cần lưu ý là hệ thống không ghi nhớ đáp án trong code theo từng câu hỏi test. Các rule được thiết kế theo loại câu hỏi và metadata trong corpus, ví dụ lookup tỉnh/thành, trích năm, trích độ cao, hoặc liệt kê các thực thể theo category. Vì vậy khi thay câu hỏi bằng một entity khác cùng cấu trúc và entity đó có trong corpus, hệ thống vẫn có thể trả lời theo cùng cơ chế.
 
 ### 3.3 Biến thể 2: Hybrid BM25 + FAISS + extractive
 
@@ -207,7 +218,7 @@ python src/evaluation/run_experiments.py --variants bm25_extractive
 python src/evaluation/evaluate.py
 python src/evaluation/evaluate_retrieval.py
 python src/evaluation/analyze_by_question_type.py
-streamlit run app.py
+streamlit run app.py --server.fileWatcherType none
 ```
 
 Nếu muốn chạy đủ ba biến thể:
@@ -218,44 +229,48 @@ python src/evaluation/run_experiments.py
 
 Trong môi trường local không có GPU, hybrid có thể chạy chậm vì phải encode query bằng SentenceTransformer trên CPU.
 
+Khi nộp trên test ẩn, chỉ cần thay `data/test/questions.txt` bằng file câu hỏi test ẩn, chạy script sinh output và giữ đúng định dạng một câu trả lời trên mỗi dòng. File output chính được khuyến nghị là `system_outputs/system_output_1.txt`.
+
 ## 5. Kết quả
 
-Kết quả trên tập test 100 câu:
+Kết quả trên tập test local 105 câu do nhóm xây dựng:
 
 | System | Retrieval | Answering | EM | F1 | Recall |
 | --- | --- | --- | ---: | ---: | ---: |
-| BM25 + extractive | BM25 | Extractive rules | 1.0000 | 1.0000 | 1.0000 |
-| Hybrid + extractive | BM25 + FAISS | Extractive rules | 0.6000 | 0.9482 | 0.9499 |
-| Closed-book baseline | None | No retrieval | 0.0000 | 0.0013 | 0.0008 |
+| BM25 + extractive | BM25 | Extractive rules | 0.9524 | 0.9643 | 0.9767 |
+| Hybrid + extractive | BM25 + FAISS | Extractive rules | 0.5714 | 0.9159 | 0.9305 |
+| Closed-book baseline | None | No retrieval | 0.0000 | 0.0012 | 0.0007 |
 
 Kết quả retrieval:
 
 | Metric | Giá trị |
 | --- | ---: |
-| Hit@5 | 0.8500 |
-| MRR@5 | 0.7098 |
+| Hit@5 | 0.8190 |
+| MRR@5 | 0.6856 |
 
-Về Exact Match, BM25 + extractive trả lời đúng 100/100 câu, trong khi closed-book đúng 0/100 câu. Nếu xét theo sign-test dạng paired comparison, có 100 trường hợp bất đồng nghiêng về BM25 và 0 trường hợp nghiêng về closed-book, cho thấy khác biệt rất rõ ràng trên tập local. BM25 cũng hơn Hybrid về EM với 40 trường hợp bất đồng nghiêng về BM25. Tuy nhiên, vì đây là tập test tự tạo theo domain, kết quả này nên được hiểu là kết quả phát triển local, không phải khẳng định tổng quát trên mọi test set ẩn.
+Về Exact Match, BM25 + extractive trả lời đúng 100/105 câu trên tập local, trong khi closed-book đúng 0/105 câu. BM25 cũng vượt Hybrid về EM trên cùng tập test. Kết quả không tuyệt đối vì tập test có thêm các câu tổng hợp/mixed intent mà hệ thống rule-based chưa xử lý tốt. Tuy nhiên, vì đây vẫn là tập test tự tạo theo domain, kết quả nên được hiểu là kết quả phát triển local cho bộ dữ liệu hiện tại, không phải khẳng định tổng quát trên mọi test set ẩn.
+
+Các lỗi chính xuất hiện ở câu hỏi danh sách có nhiều đáp án hợp lệ, câu hỏi cần kết hợp nhiều loại thông tin trong một câu trả lời và một số trường hợp retrieval lấy chunk liên quan nhưng không chứa đúng đáp án ngắn. Báo cáo vẫn giữ Hybrid và closed-book baseline để cho thấy so sánh có ý nghĩa giữa các thiết kế hệ thống, thay vì chỉ báo cáo một con số tốt nhất.
 
 ## 6. Phân tích
 
 ### 6.1 Phân tích theo loại câu hỏi
 
-BM25 + extractive đạt 1.0000 EM/F1/Recall trên tất cả các nhóm câu hỏi trong tập test hiện tại. Kết quả theo nhóm:
+BM25 + extractive đạt kết quả rất tốt ở các câu lookup trực tiếp, nhưng giảm ở các câu danh sách và mixed intent. Kết quả theo nhóm:
 
 | Nhóm câu hỏi | Số câu | EM | F1 | Recall |
 | --- | ---: | ---: | ---: | ---: |
 | Province lookup | 16 | 1.0000 | 1.0000 | 1.0000 |
 | City lookup | 10 | 1.0000 | 1.0000 | 1.0000 |
 | Attraction list | 13 | 1.0000 | 1.0000 | 1.0000 |
-| Cuisine list | 11 | 1.0000 | 1.0000 | 1.0000 |
-| Travel guide list | 10 | 1.0000 | 1.0000 | 1.0000 |
+| Cuisine list | 14 | 0.7857 | 0.8498 | 0.9026 |
+| Travel guide list | 11 | 0.9091 | 0.9362 | 0.9621 |
 | Accommodation list | 9 | 1.0000 | 1.0000 | 1.0000 |
 | Festival list | 9 | 1.0000 | 1.0000 | 1.0000 |
 | Historical site list | 8 | 1.0000 | 1.0000 | 1.0000 |
-| Các nhóm lookup nhỏ khác | 14 | 1.0000 | 1.0000 | 1.0000 |
+| Các nhóm lookup nhỏ khác | 15 | 0.9333 | 0.9371 | 0.9556 |
 
-Kết quả cao đến từ việc câu hỏi được thiết kế dựa trên kho tri thức có metadata rõ ràng. Với câu hỏi lookup, thông tin quan trọng thường nằm trong title, province hoặc category. Với câu hỏi list, category metadata giúp hệ thống thu thập nhiều thực thể cùng tỉnh/thành.
+Kết quả cao ở lookup đến từ việc thông tin quan trọng thường nằm trong title, province hoặc category. Ngược lại, câu hỏi list và mixed intent khó hơn vì có nhiều đáp án hợp lệ, thứ tự đáp án có thể khác nhau và một câu hỏi có thể cần kết hợp nhiều category như attraction + cuisine.
 
 ### 6.2 Retrieve-and-augment so với closed-book
 
@@ -267,9 +282,9 @@ Closed-book gần như thất bại vì không có evidence. Hai hệ thống re
 | --- | --- | --- | --- | --- |
 | Vịnh Hạ Long được UNESCO công nhận là Di sản Thiên nhiên Thế giới vào năm nào? | 1994 | 1994 | 2000 | Không tìm thấy thông tin. |
 | Fansipan cao bao nhiêu mét theo số liệu mới nhất? | 3147,3 m | 3147,3 m | Snippet dài không đúng trọng tâm | Không tìm thấy thông tin. |
-| Du khách nên thử những đặc sản nào ở Hà Nội? | Danh sách món ăn Hà Nội | Danh sách đúng | Danh sách overlap nhưng khác thứ tự/mục | Không tìm thấy thông tin. |
+| Du khách nên thử những đặc sản nào ở Hà Nội? | Danh sách món ăn Hà Nội | Danh sách overlap nhưng thiếu/thừa vài mục | Danh sách overlap nhưng khác thứ tự/mục | Không tìm thấy thông tin. |
 
-Các ví dụ này giải thích vì sao Hybrid có F1/Recall cao nhưng EM thấp. Với câu hỏi dạng danh sách, chỉ cần khác thứ tự hoặc khác vài mục là Exact Match giảm mạnh dù nội dung vẫn có overlap.
+Các ví dụ này giải thích vì sao F1/Recall vẫn khá cao nhưng EM thấp hơn. Với câu hỏi dạng danh sách, chỉ cần khác thứ tự hoặc khác vài mục là Exact Match giảm mạnh dù nội dung vẫn có overlap.
 
 ### 6.4 Hạn chế
 
@@ -283,13 +298,15 @@ Một số hạn chế còn lại:
 
 Hướng cải thiện gồm thêm reranker mạnh hơn, thêm citation evidence cho từng câu trả lời, mở rộng test set với câu hỏi suy luận/tổng hợp, và dùng open instruction-tuned model sau retrieval để tạo câu trả lời tự nhiên hơn.
 
+Nếu bị đánh giá trên test ẩn có nhiều câu hỏi diễn giải dài hơn, hệ thống có thể cần thêm generation model hoặc answer synthesis sau retrieval. Tuy nhiên với yêu cầu nộp file answer ngắn, bản extractive vẫn là lựa chọn an toàn nhất cho metric token-based.
+
 ## 7. Tuân thủ model và data policy
 
 Toàn bộ dữ liệu trong kho tri thức, tập train và tập test đến từ nguồn công khai hoặc được gán nhãn thủ công từ nguồn công khai. Hệ thống không dùng mô hình đóng như OpenAI/GPT. Biến thể semantic retrieval dùng SentenceTransformer có trên Hugging Face. Các thư viện hỗ trợ đều là open-source.
 
 ## 8. Kết luận
 
-Bài làm đã xây dựng đầy đủ một pipeline RAG end-to-end cho hỏi đáp du lịch Việt Nam: thu thập dữ liệu, tiền xử lý, gán nhãn, retrieval, sinh câu trả lời, đánh giá và phân tích. Hệ thống BM25 + extractive đạt 1.0000 EM/F1/Recall trên tập test local 100 câu. Hybrid retrieval có token overlap cao nhưng Exact Match thấp hơn, còn closed-book baseline gần như bằng 0. Kết quả cho thấy với factual QA theo miền riêng, retrieve-and-augment là thành phần quyết định để hệ thống trả lời chính xác.
+Bài làm đã xây dựng đầy đủ một pipeline RAG end-to-end cho hỏi đáp du lịch Việt Nam: thu thập dữ liệu, tiền xử lý, gán nhãn, retrieval, sinh câu trả lời, đánh giá và phân tích. Trên tập test local 105 câu, hệ thống BM25 + extractive đạt điểm cao nhất với EM 0.9524, F1 0.9643 và Recall 0.9767, trong khi Hybrid retrieval có token overlap cao nhưng Exact Match thấp hơn và closed-book baseline gần như bằng 0. Kết quả cho thấy với factual QA theo miền riêng, retrieve-and-augment là thành phần quyết định để hệ thống trả lời chính xác, nhưng các câu hỏi tổng hợp và câu hỏi danh sách vẫn là điểm cần cải thiện.
 
 ## Tài liệu tham khảo
 

@@ -30,8 +30,8 @@ Khuyến nghị: dùng Python 3.10+ và luôn chạy bằng interpreter trong `v
 ## 2. Cài đặt
 
 ```bash
-git clone <github-url>
-cd vietnam-tourism-rag
+git clone https://github.com/HoangToan-nobi/Vietnam-tourism-rag
+cd Vietnam-tourism-rag
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
@@ -200,13 +200,13 @@ exit
 Linux/macOS:
 
 ```bash
-venv/bin/streamlit run app.py
+venv/bin/python -m streamlit run app.py --server.fileWatcherType none
 ```
 
 Windows PowerShell:
 
 ```powershell
-streamlit run app.py
+python -m streamlit run app.py --server.fileWatcherType none
 ```
 
 Sau khi chạy, mở:
@@ -215,17 +215,13 @@ Sau khi chạy, mở:
 http://localhost:8501
 ```
 
-App hiện sẽ hiển thị:
+App hiển thị câu trả lời cho câu hỏi nhập vào. Nếu có evidence trực tiếp từ retrieval, app cũng hiển thị thêm tài liệu nguồn và snippet liên quan.
 
 ```text
 - câu trả lời
 - retrieval mode: hybrid hoặc bm25_only
 - generation mode: llm hoặc extractive_only
-- source URL
-- fusion score
-- lexical match score
-- nguồn đến từ bm25/faiss
-- snippet evidence được dùng để prompt
+- tài liệu nguồn/snippet nếu có
 ```
 
 ## 9. Test set và evaluation
@@ -254,6 +250,12 @@ Sinh system output:
 venv/bin/python src/generation/generate_submission.py
 ```
 
+Lệnh này đọc `data/test/questions.txt` và ghi kết quả vào:
+
+```text
+system_outputs/system_output_1.txt
+```
+
 Evaluate:
 
 ```bash
@@ -272,13 +274,19 @@ Phân tích theo loại câu hỏi:
 venv/bin/python src/evaluation/analyze_by_question_type.py
 ```
 
-Chạy nhanh 2 biến thể hệ thống và tự đánh giá:
+Chạy các biến thể hệ thống và tự đánh giá:
 
 ```bash
 venv/bin/python src/evaluation/run_experiments.py
 ```
 
-Lệnh này sẽ sinh:
+Lưu ý: lệnh trên chạy cả `hybrid_extractive`, có thể chậm trên máy không có GPU vì phải encode query bằng SentenceTransformer. Nếu chỉ cần sinh output chính để nộp hoặc kiểm tra nhanh, dùng:
+
+```bash
+venv/bin/python src/evaluation/run_experiments.py --variants bm25_extractive
+```
+
+Lệnh đầy đủ `run_experiments.py` sẽ sinh:
 
 ```text
 system_outputs/system_output_1.txt  # bm25 + extractive
@@ -286,6 +294,8 @@ system_outputs/system_output_2.txt  # hybrid + extractive
 system_outputs/system_output_3.txt  # closed-book no retrieval
 reports/experiment_results.json
 ```
+
+Lệnh `--variants bm25_extractive` chỉ sinh/cập nhật `system_outputs/system_output_1.txt` và kết quả tương ứng cho variant BM25.
 
 Tính IAA cho hai file annotation song song:
 
@@ -298,6 +308,8 @@ Nếu chỉ muốn sinh một file output chính:
 ```bash
 venv/bin/python src/generation/generate_submission.py
 ```
+
+Trong cấu hình hiện tại, `ENABLE_LLM_GENERATION = False`, nên lệnh này dùng extractive fallback và không tải generation model lớn.
 
 Sau đó đánh giá:
 
@@ -313,10 +325,10 @@ Chạy từ đầu khi đã có internet hoặc model embedding đã được ca
 source venv/bin/activate
 python run_pipeline.py --skip-faiss
 python -m unittest discover -s tests -v
-python src/evaluation/run_experiments.py
+python src/evaluation/run_experiments.py --variants bm25_extractive
 python src/evaluation/evaluate_retrieval.py
 python src/evaluation/analyze_by_question_type.py
-streamlit run app.py
+python -m streamlit run app.py --server.fileWatcherType none
 ```
 
 Nếu đang offline và FAISS/model embedding không load được, hệ thống vẫn fallback sang BM25-only cho phần hỏi đáp.
@@ -331,14 +343,16 @@ Hit@K cho retrieval weak supervision
 MRR@K cho retrieval weak supervision
 ```
 
-Kết quả local hiện tại trên bộ test 100 câu:
+Kết quả local hiện tại trên bộ test 105 câu do nhóm tự xây dựng:
 
 ```text
-BM25 + extractive: EM 1.0000, F1 1.0000, Recall 1.0000
-Hybrid + extractive: EM 0.6000, F1 0.9482, Recall 0.9499
-Closed-book baseline: EM 0.0000, F1 0.0013, Recall 0.0008
-Retrieval Hit@5: 0.8500, MRR@5: 0.7098
+BM25 + extractive: EM 0.9524, F1 0.9643, Recall 0.9767
+Hybrid + extractive: EM 0.5714, F1 0.9159, Recall 0.9305
+Closed-book baseline: EM 0.0000, F1 0.0012, Recall 0.0007
+Retrieval Hit@5: 0.8190, MRR@5: 0.6856
 ```
+
+Diễn giải kết quả: bộ test local có cả câu lookup đơn giản, câu hỏi danh sách và một số câu mixed intent cần kết hợp nhiều loại thông tin. Vì vậy điểm không tuyệt đối và phản ánh rõ hơn hạn chế của hệ thống rule-based khi gặp câu hỏi tổng hợp.
 
 ## 11. Reset pipeline
 
@@ -366,7 +380,7 @@ Remove-Item vector_store\* -Recurse -Force
 python run_pipeline.py
 ```
 
-## 11. Cấu hình chính
+## 12. Cấu hình chính
 
 File cấu hình: `config.py`
 
@@ -401,17 +415,4 @@ TOP_K = 3
 CONTEXT_TOP_K = 3
 GENERATION_MAX_INPUT_TOKENS = 1024
 GENERATION_MAX_NEW_TOKENS = 64
-```
-
-## 12. Những thay đổi chính so với bản demo
-
-```text
-- Chunking theo câu/đơn vị văn bản thay cho cắt ký tự thô
-- BM25 dùng normalize/tokenize phù hợp hơn với tiếng Việt
-- Hybrid retrieval dùng reciprocal rank fusion thay cho cộng điểm trực tiếp
-- Có rerank heuristic sau retrieval
-- Prompt dùng evidence snippet thay vì luôn lấy đầu chunk
-- App hiển thị score và snippet để debug retrieval
-- Nếu không load được LLM, hệ thống fallback sang extractive answer
-- Khi thiếu model/index, hệ thống báo lỗi rõ hơn
 ```

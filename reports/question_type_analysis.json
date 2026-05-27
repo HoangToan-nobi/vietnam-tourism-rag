@@ -24,10 +24,10 @@
     "recall": 1.0
   },
   "cuisine_list": {
-    "count": 11,
-    "exact_match": 1.0,
-    "f1": 1.0,
-    "recall": 1.0
+    "count": 14,
+    "exact_match": 0.7857142857142857,
+    "f1": 0.8498291182501709,
+    "recall": 0.9025974025974026
   },
   "date_lookup": {
     "count": 3,
@@ -66,10 +66,10 @@
     "recall": 1.0
   },
   "other": {
-    "count": 1,
-    "exact_match": 1.0,
-    "f1": 1.0,
-    "recall": 1.0
+    "count": 2,
+    "exact_match": 0.5,
+    "f1": 0.528169014084507,
+    "recall": 0.6666666666666666
   },
   "province_lookup": {
     "count": 16,
@@ -84,9 +84,9 @@
     "recall": 1.0
   },
   "travel_guide_list": {
-    "count": 10,
-    "exact_match": 1.0,
-    "f1": 1.0,
-    "recall": 1.0
+    "count": 11,
+    "exact_match": 0.9090909090909091,
+    "f1": 0.9361702127659574,
+    "recall": 0.9621212121212122
   }
 }

@@ -1,27 +1,32 @@
 # Contributions
 
-Điền thông tin nhóm trước khi nộp.
+## Members
+
+| Member | Student ID |
+| --- | --- |
+| Hoàng Sỹ Toàn | 23020426 |
+| Nguyễn Khánh Tùng | 23020434 |
 
 ## Data Annotation
 
 | Member | Contribution |
 | --- | --- |
-| Member A | Annotated questions/answers from item 1 to item X. |
-| Member B | Annotated questions/answers from item X+1 to item Y. |
-| Member C | Validated annotation quality and checked disagreements. |
+| Hoàng Sỹ Toàn | Annotated and validated factual QA pairs for tourism entities, especially province/city lookup, date/numeric lookup, attractions, cuisine, and ingredient questions. |
+| Nguyễn Khánh Tùng | Annotated and validated QA pairs for festivals, historical sites, accommodations, travel guides, and list-style tourism questions. |
+| Hoàng Sỹ Toàn; Nguyễn Khánh Tùng | Double-annotated a 10-item subset and checked inter-annotator agreement. |
 
 ## Data Collection And Processing
 
 | Member | Contribution |
 | --- | --- |
-| Member A | Prepared seed URLs and crawled raw tourism documents. |
-| Member B | Implemented document cleaning, chunking, and metadata building. |
-| Member C | Reviewed crawl failures and fixed invalid or low-quality sources. |
+| Hoàng Sỹ Toàn | Prepared seed CSV files, reviewed tourism categories, and collected public source URLs for Northern Vietnam tourism data. |
+| Nguyễn Khánh Tùng | Checked crawl outputs, reviewed raw/processed documents, and helped validate low-quality or failed sources. |
+| Hoàng Sỹ Toàn; Nguyễn Khánh Tùng | Reviewed processed documents and chunk metadata to ensure coverage of the selected domain. |
 
 ## Modeling And Evaluation
 
 | Member | Contribution |
 | --- | --- |
-| Member A | Implemented BM25 retrieval and extractive answering baseline. |
-| Member B | Implemented FAISS retrieval and hybrid retrieval experiments. |
-| Member C | Implemented evaluation scripts, experiment runner, and result analysis. |
+| Hoàng Sỹ Toàn | Implemented and tested BM25 retrieval, extractive answering, experiment running, and final system outputs. |
+| Nguyễn Khánh Tùng | Reviewed FAISS/hybrid retrieval experiments, evaluation results, and question-type analysis. |
+| Hoàng Sỹ Toàn; Nguyễn Khánh Tùng | Prepared README instructions, report content, final metrics, and submission deliverables. |
